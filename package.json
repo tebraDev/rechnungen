@@ -1,8 +1,10 @@
 {
   "name": "rechnungstool",
-  "version": "4.37.0",
+  "version": "4.38.0",
   "private": true,
   "license": "AGPL-3.0-only",
+  "funding": "https://tebradev.github.io/rechnungen/willkommen.html#unterstuetzen",
+  "spenden": "0x4E3ADfda948494EE8caF37a90F798be68a4Ed5CF",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",

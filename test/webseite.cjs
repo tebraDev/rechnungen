@@ -1,6 +1,6 @@
 // Webseite: beide Sprachen haben denselben Aufbau, alle Verweise und Bilder gibt es, nichts läuft quer, die Knöpfe öffnen das Tool
 const {chromium} = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
-const R = path.join(__dirname,'..'), T = {html:'text/html;charset=utf-8', css:'text/css', webp:'image/webp', png:'image/png', woff2:'font/woff2'}, fehlt = [];
+const R = path.join(__dirname,'..'), T = {html:'text/html;charset=utf-8', css:'text/css', svg:'image/svg+xml', webp:'image/webp', png:'image/png', woff2:'font/woff2'}, fehlt = [];
 const srv = http.createServer((q,r) => { const n = q.url.split('?')[0].slice(1), f = !n ? 'dist/rechnungstool.html' : n === 'demo.html' ? 'demo/rechnungstool-demo.html' : 'webseite/'+n; try { const b = fs.readFileSync(path.join(R,f)); r.setHeader('content-type',T[f.split('.').pop()] || 'text/plain'); r.end(b); } catch { if (n !== 'favicon.ico') fehlt.push(n); r.statusCode = 404; r.end(); } });
 srv.listen(0, async () => { const U = `http://localhost:${srv.address().port}/`, b = await chromium.launch(), bau = {}; try {
   await Promise.all(['willkommen','welcome'].flatMap(f => [320,390,820,1040,1440].map(async width => { const p = await b.newPage({viewport:{width,height:850}}); p.setDefaultTimeout(8000); await p.goto(U+f+'.html');
@@ -10,5 +10,6 @@ srv.listen(0, async () => { const U = `http://localhost:${srv.address().port}/`,
       for (const i of await p.$$('img')) assert(await i.evaluate(async e => { e.loading = 'eager'; await e.decode(); return e.naturalWidth === +e.getAttribute('width') && e.naturalHeight === +e.getAttribute('height'); }),'Bildmass stimmt nicht');
       await p.click('.camt .btn'); await p.waitForSelector(f === 'welcome' ? 'text=Try it with a sample file' : 'text=Mit Beispieldatei ausprobieren'); await p.goto(U+f+'.html'); await p.click('#kasse .btn'); await p.waitForSelector('.taste'); await p.goto(U+f+'.html'); await p.click('.auf .btn'); await p.waitForSelector('.setup'); }
     await p.close(); })));
+  const lies = f => fs.readFileSync(path.join(R,f),'utf8'), an = JSON.parse(lies('package.json')).spenden; for (const f of ['webseite/willkommen.html','webseite/welcome.html','webseite/bilder/spende.svg','README.md','dist/rechnungstool.html']) assert.deepEqual([...new Set(lies(f).match(/0x[0-9a-fA-F]{40}/g))],[an],'Spendenadresse in '+f);
   assert.equal(bau.willkommen,bau.welcome); assert.deepEqual(fehlt,[]); console.log('webseite ok');
 } catch (e) { console.error(e); process.exitCode = 1; } finally { await b.close(); srv.close(); } });
