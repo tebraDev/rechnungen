@@ -1,6 +1,6 @@
 // Baut die druckfertigen A4-Seiten
 import {SwissQRBill} from 'swissqrbill/svg';
-import {T, chf, dt, lineTotal, num, totals, usedPos, qrData, ibanOk, qrIban, lesbar, teileMenge} from './core.js';
+import {T, chf, dt, lineTotal, num, totals, usedPos, qrData, ibanOk, qrIban, lesbar, teileMenge, zeilenText} from './core.js';
 import {worte, sprache} from './dokumentsprache.js';
 import {L} from './sprache.js';
 export const esc = s => String(s ?? '').normalize('NFC').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -43,7 +43,7 @@ export function render(d,s,box){
   // «1 Pauschal» wäre doppelt gesagt
   const menge = m => { const [z,e] = teileMenge(m), u = w.einheit[e] || (e === 'Pauschal' ? 'pauschal' : e); return e === 'Pauschal' && z === '1' ? u : [z,u].filter(Boolean).join(' '); };
   usedPos(d).forEach((p,i) => {
-    let rest = p.text.trim(), erste = true;
+    let rest = zeilenText(p), erste = true;
     for (;;) {
       const tr = h(`<table><tbody><tr><td>${erste ? i+1 : ''}</td><td></td><td>${erste ? esc(menge(p.menge)) : ''}</td>${t.prices ? `<td>${erste ? chf(num(p.preis)) : ''}</td><td>${erste ? chf(lineTotal(p)) : ''}</td>` : ''}</tr></tbody></table>`).querySelector('tr');
       const set = text => { const [a,...z] = text.split('\n'); tr.cells[1].innerHTML = erste ? esc(a) + (z.length ? `<small>${z.map(esc).join('<br>')}</small>` : '') : `<small>${w.fort(i+1)}<br>${[a,...z].map(esc).join('<br>')}</small>`; };

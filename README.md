@@ -24,7 +24,7 @@ Name, Beschreibung, Bilder und Kurzbefehle («Neue Rechnung», «Neue Offerte»,
 
 ## Leistungen
 
-Jede gespeicherte Leistung (im Code: Position) hat eine Nummer. In einem Dokument setzt das Feld «Listen-Nr.» Text und Preis ein. Der Text lässt sich danach für dieses Dokument ändern, die gespeicherte Leistung bleibt gleich. Ohne Nummer kommt ein freier Text beim Speichern des Dokuments als neue Leistung in die Liste. Die Suche findet auch alle Wörter im ganzen Text, in beliebiger Reihenfolge. Die Nummer lässt sich unter «Leistungen» ändern.
+Jede gespeicherte Leistung (im Code: Position) hat eine Nummer. In einem Dokument setzt das Feld «Listen-Nr.» Text und Preis ein. Die Leistung enthält nur, was bei jedem Auftrag gleich ist, zum Beispiel Material, Mass oder Anzahl Schlüssel. Name, Adresse und andere Angaben zu diesem einen Auftrag stehen in der Zeile unter «Angaben zu dieser Zeile» und erscheinen auf dem Dokument unter der Bezeichnung. Der Text lässt sich danach für dieses Dokument ändern, die gespeicherte Leistung bleibt gleich. Ohne Nummer kommt ein freier Text beim Speichern des Dokuments als neue Leistung in die Liste, aber nur wenn darin keine solchen Auftragsangaben stehen. «Leistungen aufräumen» zeigt zuerst, welche Beschreibungen Namen, Adressen oder ähnliche Angaben enthalten, und ändert die Liste erst nach Bestätigung. Bestehende Rechnungen bleiben unverändert. Die Suche findet auch alle Wörter im ganzen Text, in beliebiger Reihenfolge. Die Nummer lässt sich unter «Leistungen» ändern.
 
 ## Kunden
 

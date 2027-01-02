@@ -1,6 +1,7 @@
 // Reine Rechen- und Datenlogik (ohne Oberfläche)
 import {DEFAULTS, nachfuehren} from './vorgaben.js';
 import {worte} from './dokumentsprache.js';
+import {hatAuftrag, namenVon} from './einzelheiten.js';
 export const T = {
   rechnung:     {name:'Rechnung', plural:'Rechnungen', pre:'', date:'Rechnungsdatum', due:'Zahlbar bis', prices:true, qr:true, next:['lieferschein','mahnung']},
   offerte:      {name:'Offerte', plural:'Offerten', pre:'O', date:'Offertdatum', due:'Gültig bis', prices:true, next:['auftrag','rechnung']},
@@ -41,7 +42,8 @@ export const today = () => { const d = new Date(); return [d.getFullYear(),Strin
 export const lineTotal = p => r2(num(p.menge) * num(p.preis));
 // «8 Std.» in Zahl und Einheit trennen. Was keine Zahl ist, bleibt ganz im ersten Teil.
 export const teileMenge = v => { const m = String(v ?? '').match(/^\s*(-?\d[\d.,'’]*)\s*([a-zäöü²³][^\d]*)?$/i); return m ? [m[1],(m[2] || '').trim()] : [String(v ?? '').trim(),'']; };
-export const usedPos = d => d.pos.filter(p => (p.text||'').trim() || num(p.preis));
+export const usedPos = d => d.pos.filter(p => (p.text||'').trim() || (p.zusatz||'').trim() || num(p.preis));
+export const zeilenText = p => [p?.text, p?.zusatz].map(s => String(s ?? '').trim()).filter(Boolean).join('\n');
 // Der Satz bleibt bei gespeicherten Dokumenten fest. Ältere ohne eigenen Satz behalten den, der vor der ersten Änderung galt (mwstVorher).
 export const satzVon = (d,s) => num(d.satz != null && (d.status !== 'Entwurf' || d.typ === 'mahnung') ? d.satz : d.status === 'Entwurf' ? s.mwstSatz : s.mwstVorher ?? s.mwstSatz);
 // Schweizer Normalsatz früherer Jahre, für übernommene Rechnungen
@@ -204,4 +206,4 @@ const titel = t => key((t || '').trim().split('\n')[0]);
 export function angepasst(data,p){ const da = data.items[key(p.text || '')]; if (!p.nr || da && !da.weg) return false; const von = mitNummer(data,p.nr); return !von || titel(von.text) === titel(p.text); }
 // Was schon in der Liste steht, ändert nur ein angefangenes Dokument. Sonst käme der alte Preis zurück, sobald eine alte Rechnung bezahlt wird.
 // offen: dieses Dokument wird gerade bearbeitet, halb getippte Texte gehören nicht in die Liste
-export function harvest(data,offen){ let c = false; const da = new Set(Object.keys(data.items)); for (const d of data.docs) if (T[d.typ]?.prices && !d.neu && d.id !== offen) for (const p of d.pos) if (!angepasst(data,p) && (d.status === 'Entwurf' || !da.has(key(p.text || '')))) c = remember(data,p,d.updated,false,true) || c; return nummern(data) || c; }
+export function harvest(data,offen){ let c = false; const da = new Set(Object.keys(data.items)), namen = namenVon(data); for (const d of data.docs) if (T[d.typ]?.prices && !d.neu && d.id !== offen) for (const p of d.pos) if (!hatAuftrag(p.text,namen) && !angepasst(data,p) && (d.status === 'Entwurf' || !da.has(key(p.text || '')))) c = remember(data,p,d.updated,false,true) || c; return nummern(data) || c; }
