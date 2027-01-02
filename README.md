@@ -128,7 +128,13 @@ Nach jeder Änderung an `main` baut `.github/workflows/webseite.yml` das Tool un
 
 ## Unterstützen
 
-Das Tool ist gratis, auch für Firmen. Wer will, unterstützt es freiwillig, einmal oder monatlich: [Buy Me a Coffee](https://buymeacoffee.com/DEIN-NAME). Die Adresse steht als `funding` in `package.json`, hier und in `.github/FUNDING.yml`. Wer das Tool selbst betreibt, trägt dort die eigene ein.
+Das Tool ist gratis, auch für Firmen. Wer will, unterstützt es freiwillig, mit Ethereum (ETH, nur im Ethereum-Netz):
+
+```
+0x4E3ADfda948494EE8caF37a90F798be68a4Ed5CF
+```
+
+Die Adresse steht als `spenden` in `package.json`, in `webseite/willkommen.html`, `webseite/welcome.html` und hier, der QR-Code in `webseite/bilder/spende.svg`. `test/webseite.cjs` prüft, dass alle gleich sind. Wer das Tool selbst betreibt, trägt die eigene ein.
 
 ## Mitmachen und Sicherheit
 

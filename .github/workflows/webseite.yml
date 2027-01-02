@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       # Ohne Installationsskripte fremder Pakete
       - name: Bauen
-        run: ! grep -q DEIN-NAME package.json && npm ci --ignore-scripts && npm run build -- .github/zugaenge-webseite.json && grep -q apps.googleusercontent.com dist/rechnungstool.html && test -s demo/rechnungstool-demo.html
+        run: npm ci --ignore-scripts && npm run build -- .github/zugaenge-webseite.json && grep -q apps.googleusercontent.com dist/rechnungstool.html && test -s demo/rechnungstool-demo.html
       - name: Seiten zusammenstellen
         env:
           QUELLE: ${{ github.server_url }}/${{ github.repository }}
@@ -30,8 +30,7 @@ jobs:
           cp -r webseite _site
           cp dist/rechnungstool.html _site/index.html
           cp demo/rechnungstool-demo.html _site/demo.html
-          SPENDEN=$(node -p "require('./package.json').funding")
-          sed -i "s|__SPENDEN__|$SPENDEN|g; s|__KONTAKT__|$QUELLE/issues|g; s|__QUELLE__|$QUELLE|g" _site/*.html
+          sed -i "s|__KONTAKT__|$QUELLE/issues|g; s|__QUELLE__|$QUELLE|g" _site/*.html
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: _site
