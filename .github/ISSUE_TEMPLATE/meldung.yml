@@ -1,0 +1,20 @@
+name: Idee oder Fehler / Idea or bug
+description: Auf Deutsch oder Englisch. In German or English.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Diese Seite ist öffentlich.** Bitte keine Namen, Kunden, Rechnungen oder Kontoauszüge, auch nicht auf Bildern.
+        **This page is public.** Please do not post names, customers, invoices or bank statements, not even in pictures.
+  - type: textarea
+    id: was
+    attributes:
+      label: Was ist passiert, oder was wünschst du dir? / What happened, or what would you like?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version und Gerät / Version and device
+      description: Die Version steht im Tool unter «Daten sichern» und auf dem Startbildschirm. / In the tool, see the start screen.
+      placeholder: 4.37.0, Android, Chrome
