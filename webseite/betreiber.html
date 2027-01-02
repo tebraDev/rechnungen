@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Einrichtung für Betreiber – Rechnungstool</title><style>
+body{margin:0;background:#f5f6f8;color:#1b2430;font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}main{max-width:680px;margin:0 auto;padding:32px 20px 64px}h1{font-size:28px;line-height:1.25;margin:20px 0 8px}h2{font-size:19px;margin:32px 0 6px}p,ul{margin:8px 0}ul{padding-left:22px}li{margin:6px 0}a{color:#1f4fc4;text-underline-offset:3px}.st{color:#566173}code{font-size:.92em;overflow-wrap:anywhere}
+ol{padding-left:22px}h3{font-size:17px;margin:20px 0 4px}.adr{display:inline-block;background:#fff;border:1px solid #d5dae2;border-radius:6px;padding:4px 10px}</style></head><body><main><a href="hilfe.html">Zur Hilfe</a>
+<h1>Einrichtung für Betreiber</h1>
+<p>Diese Schritte braucht es einmal pro Dienst. Überall trägst du genau diese Adresse ein, mit dem Schrägstrich am Schluss:</p>
+<p><code class="adr">Webadresse des Tools</code></p>
+<h2>Google einrichten</h2>
+<ol><li><a href="https://console.cloud.google.com/projectcreate">Projekt erstellen</a> und darin die <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com">Google Drive API einschalten</a>.</li>
+<li>Unter <a href="https://console.cloud.google.com/auth/branding">Branding</a> Name, Startseite, Datenschutzerklärung und Nutzungsbedingungen eintragen. Startseite ist die Adresse oben, die anderen zwei enden mit <code>datenschutz.html</code> und <code>nutzung.html</code>. Das Logo leer lassen, sonst prüft Google zuerst. Speichern.</li>
+<li>Unter <a href="https://console.cloud.google.com/auth/audience">Zielgruppe</a> «Extern» wählen und «App veröffentlichen» drücken.</li>
+<li>Unter <a href="https://console.cloud.google.com/auth/clients">Clients</a> einen Client vom Typ «Webanwendung» erstellen und die Adresse oben bei «Autorisierte Weiterleitungs-URIs» eintragen.</li>
+<li>Die Client-ID in <code>zugaenge.json</code> eintragen. Den Clientschlüssel nie weitergeben, das Tool braucht ihn nicht.</li></ol>
+<h2>Google: Meldungen und Lösungen</h2>
+<ul><li><b>«Fehler 403: access_denied»:</b> Die App ist noch im Testmodus. Unter «Zielgruppe» veröffentlichen. Als Zwischenlösung dort das Google-Konto als Testnutzer eintragen, dann fragt Google alle 7 Tage neu.</li>
+<li><b>«App veröffentlichen» ist grau:</b> Unter «Branding» fehlt noch etwas, meist einer der drei Links.</li>
+<li><b>«Die Google Drive API ist noch nicht eingeschaltet»:</b> Die API im gleichen Projekt einschalten, in dem der Client liegt. Danach ein paar Minuten warten und im Tool «Nochmals versuchen» drücken.</li>
+<li><b>«Fehler 400: redirect_uri_mismatch»:</b> Die Weiterleitungs-URI im Client stimmt nicht genau mit der Adresse oben überein.</li></ul>
+<h2>Dropbox einrichten</h2>
+<ol><li><a href="https://www.dropbox.com/developers/apps/create">App erstellen</a> mit «Scoped access» und «Full Dropbox».</li>
+<li>Unter «Permissions» <code>files.metadata.read</code>, <code>files.content.read</code> und <code>files.content.write</code> ankreuzen und «Submit» drücken.</li>
+<li>Unter «Settings» die Adresse oben bei «Redirect URIs» eintragen und «Enable additional users» drücken. Sonst kann sich nur dein eigenes Konto anmelden.</li>
+<li>Den App key in <code>zugaenge.json</code> eintragen. Das App secret nie weitergeben. Ab 50 Personen musst du bei Dropbox innert zwei Wochen die Freigabe «Production» beantragen.</li></ol>
+<h2>Microsoft einrichten</h2>
+<ol><li>Mit einem privaten Konto zuerst ein <a href="https://azure.microsoft.com/free/">Azure-Konto</a> eröffnen. Dabei kann Microsoft eine Kreditkarte zur Prüfung verlangen.</li>
+<li>Unter <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade">App-Registrierungen</a> eine neue Registrierung erstellen, für Organisationskonten und persönliche Microsoft-Konten.</li>
+<li>Als Plattform «Single-Page-Webanwendung (SPA)» wählen und die Adresse oben als Umleitungs-URI eintragen.</li>
+<li>Die Anwendungs-ID (Client) bei <code>onedrive</code> in <code>zugaenge.json</code> eintragen.</li></ol>
+<h2>Kontakt</h2>
+<p>Hilft das nicht, frag <a href="__KONTAKT__">auf GitHub</a>. Die Seite ist öffentlich, schreib dort bitte keine persönlichen Angaben oder Rechnungsdaten hinein.</p>
+<p><a href="datenschutz.html">Datenschutz</a> · <a href="nutzung.html">Nutzungsbedingungen</a></p>
+<script>if (location.protocol === 'https:') document.querySelector('.adr').textContent = new URL('./',location.href).href;</script></main></body></html>

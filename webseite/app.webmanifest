@@ -1,0 +1,172 @@
+{
+ "id": "/rechnungen/",
+ "name": "Rechnungstool",
+ "short_name": "Rechnungen",
+ "description": "Rechnungen mit Schweizer QR-Einzahlungsschein, Offerten, Lieferscheine und Zahlungserinnerungen für kleine Betriebe. Das Tool liest aus dem Kontoauszug, wer bezahlt hat. Gratis, auch ohne Internet. Deine Daten bleiben bei dir: auf deinem Gerät, in Google Drive oder Dropbox.",
+ "lang": "de-CH",
+ "dir": "ltr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "launch_handler": {
+  "client_mode": [
+   "focus-existing",
+   "auto"
+  ]
+ },
+ "background_color": "#f6f7f9",
+ "theme_color": "#ffffff",
+ "categories": [
+  "business",
+  "finance",
+  "productivity"
+ ],
+ "prefer_related_applications": false,
+ "icons": [
+  {
+   "src": "bilder/app-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "bilder/app-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "bilder/app-maske.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Neue Rechnung",
+   "short_name": "Rechnung",
+   "description": "Eine neue Rechnung schreiben",
+   "url": "./?auf=rechnung",
+   "icons": [
+    {
+     "src": "bilder/kurz-rechnung.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Neue Offerte",
+   "short_name": "Offerte",
+   "description": "Eine neue Offerte schreiben",
+   "url": "./?auf=offerte",
+   "icons": [
+    {
+     "src": "bilder/kurz-offerte.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Zahlungen",
+   "short_name": "Zahlungen",
+   "description": "Kontoauszug mit offenen Rechnungen vergleichen",
+   "url": "./?auf=zahlungen",
+   "icons": [
+    {
+     "src": "bilder/kurz-zahlungen.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Kunden",
+   "short_name": "Kunden",
+   "description": "Kunden ansehen und ändern",
+   "url": "./?auf=kunden",
+   "icons": [
+    {
+     "src": "bilder/kurz-kunden.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "bilder/app-handy-1.jpg",
+   "sizes": "780x1688",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Alle Rechnungen und Offerten auf einen Blick"
+  },
+  {
+   "src": "bilder/app-handy-2.jpg",
+   "sizes": "780x1688",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Rechnung schreiben, Preise und MWST rechnet das Tool"
+  },
+  {
+   "src": "bilder/app-handy-3.jpg",
+   "sizes": "780x1688",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Fertige Rechnung mit Schweizer QR-Einzahlungsschein"
+  },
+  {
+   "src": "bilder/app-handy-4.jpg",
+   "sizes": "780x1688",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Kontoauszug einlesen und sehen, wer bezahlt hat"
+  },
+  {
+   "src": "bilder/app-handy-5.jpg",
+   "sizes": "780x1688",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Alle Kunden mit offenen Beträgen"
+  },
+  {
+   "src": "bilder/app-computer-1.jpg",
+   "sizes": "1920x1200",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "Alle Rechnungen und Offerten auf einen Blick"
+  },
+  {
+   "src": "bilder/app-computer-2.jpg",
+   "sizes": "1920x1200",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "Rechnung schreiben und gleich daneben sehen"
+  },
+  {
+   "src": "bilder/app-computer-3.jpg",
+   "sizes": "1920x1200",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "Kontoauszug einlesen und sehen, wer bezahlt hat"
+  },
+  {
+   "src": "bilder/app-computer-4.jpg",
+   "sizes": "1920x1200",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "Alle Kunden mit offenen Beträgen"
+  },
+  {
+   "src": "bilder/app-computer-5.jpg",
+   "sizes": "1920x1200",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "Unterlagen für die Buchhaltung"
+  }
+ ]
+}

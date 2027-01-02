@@ -1,0 +1,51 @@
+# Baut nach jeder Änderung an main das Tool, die Demo und die Hilfeseiten und veröffentlicht sie als Webseite.
+# Braucht kein Secret, nur einmalig: Settings, Pages, Source «GitHub Actions».
+name: Webseite aktualisieren
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'webseite/**', build.mjs, uebersetze.mjs, LICENSE-HINWEIS.txt, .github/zugaenge-webseite.json, package.json, package-lock.json, .github/workflows/webseite.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: webseite
+jobs:
+  bauen:
+    # Nicht in Forks: Die Kennungen für die Anmeldung gelten nur für diese Webadresse
+    if: github.ref == 'refs/heads/main' && !github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      # Ohne Installationsskripte fremder Pakete
+      - name: Bauen
+        run: npm ci --ignore-scripts && npm run build -- .github/zugaenge-webseite.json && grep -q apps.googleusercontent.com dist/rechnungstool.html && test -s demo/rechnungstool-demo.html
+      - name: Seiten zusammenstellen
+        env:
+          KONTAKT: ${{ github.server_url }}/${{ github.repository }}/issues
+        run: |
+          cp -r webseite _site
+          cp dist/rechnungstool.html _site/index.html
+          cp demo/rechnungstool-demo.html _site/demo.html
+          sed -i "s|__KONTAKT__|$KONTAKT|g" _site/*.html
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+          retention-days: 1
+  veroeffentlichen:
+    needs: bauen
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Nur dieser Schritt darf die Webseite ändern
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.seite.outputs.page_url }}
+    steps:
+      - id: seite
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

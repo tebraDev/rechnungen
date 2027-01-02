@@ -1,0 +1,14 @@
+node_modules/
+test/out/
+*-daten*.json
+Backup/
+dist/
+demo/
+_site/
+# Nie einchecken: echte Daten und Geheimnisse
+rechnungstool-*.json
+Treuhand/
+.env*
+*.pem
+*.key
+client_secret*.json
