@@ -1,5 +1,6 @@
 // Liest Positionen und Rechnungsangaben aus bestehenden Word-Dateien (.docx, .docm und .doc), alles lokal im Browser
 import {r2, chf} from './core.js';
+import {katalogText} from './einzelheiten.js';
 import {leseDoc} from './word97.js';
 import {ohneAnrede} from './kunden.js';
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -75,6 +76,6 @@ export async function readWord(file,own){
 }
 // Gleiche Positionen zusammenfassen (Gross/Klein, Satzzeichen und Abstände egal). Der Preis der neuesten Rechnung gilt.
 export function collect(files){
-  const m = new Map(); for (const f of [...files].sort((a,b) => (a.datum||'').localeCompare(b.datum||''))) for (const p of f.pos) { const k = p.text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,''), o = m.get(k) || {n:0,preise:new Set()}; o.n++; o.text = p.text; o.preis = p.preis; o.preise.add(p.preis); m.set(k,o); }
+  const m = new Map(); for (const f of [...files].sort((a,b) => (a.datum||'').localeCompare(b.datum||''))) for (const p of f.pos) { const text = katalogText(p.text) || p.text, k = text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,''), o = m.get(k) || {n:0,preise:new Set()}; o.n++; o.text = text; o.preis = p.preis; o.preise.add(p.preis); m.set(k,o); }
   return [...m.values()].map(o => { const l = [...o.preise].map(Number).sort((a,b) => a-b); return {text:o.text, preis:o.preis, n:o.n, spanne:l.length > 1 ? `${chf(l[0])} bis ${chf(l.at(-1))}` : '', an:true}; }).sort((a,b) => b.n-a.n || a.text.localeCompare(b.text,'de'));
 }

@@ -5,6 +5,7 @@ import * as fassung from './fassung.js';
 import * as app from './installieren.js';
 import {nachNummer, DEFAULTS, check, T, STATUS, chf, dt, num, today, addDays, totals, lineTotal, usedPos, nextNumber, overdue, uid, ibanOk, qrIban, pruefe, satzVon, satzAm, rate, remember, forget, key, allein, zusammen as nimmZusammen, zurueck, itemList, finde, mitNummer, setzeNummer, r2, angepasst, teileMenge, parse, neuerPreis, setzePreise} from './core.js';
 import {gruppen} from './aehnlich.js';
+import {hatAuftrag, namenVon, teilen, katalogText, aufraeumenListe, zeilenText} from './einzelheiten.js';
 import * as store from './store.js';
 import * as dropbox from './dropbox.js';
 import {dienst, dienste, verfuegbar, schluessel} from './cloud.js';
@@ -46,7 +47,7 @@ function festhalten(o){ const h = S.halt, j = JSON.stringify; if (h?.basis) for 
   view.edited = false; view.frisch = false; o.updated = Math.max(Date.now(),(o.updated || 0)+1,(h?.basis?.updated || 0)+1); S.halt = null; store.merkeOffen(null); }
 function keep(d){ let c = false; const hier = d && view.name === 'edit' && d === doc();
   if (hier && (view.edited || view.frisch)) { const war = S.halt?.orig.ref; if (view.edited) { K.merke(S.data,d); const o = K.hole(S.data,d.kid); if (o && d.ref !== war && K.personZurueck(o,d.ref || '')) K.merke(S.data,d); } delete d.neu; festhalten(d); c = true; }
-  if (d && T[d.typ].prices) for (const p of d.pos) if (!angepasst(S.data,p)) c = remember(S.data,p,Date.now(),true) || c;
+  if (d && T[d.typ].prices) for (const p of d.pos) if (!hatAuftrag(p.text,namenVon(S.data)) && !angepasst(S.data,p)) c = remember(S.data,p,Date.now(),true) || c;
   if (c) store.changed(); if (hier) halte(); return c; }
 // Gibt false zurück, wenn eine Angabe nicht stimmt
 function speichere(still){
@@ -123,7 +124,7 @@ const mahnKnopf = (d,cls='sm',text='Zahlungserinnerung') => `<button class="btn 
 
 /* ---- Listen ---- */
 const monat = new Intl.DateTimeFormat(LOC,{month:'long', timeZone:'UTC'}), betragWort = n => `${chf(n)} ${n.toFixed(2)}`;
-const word = d => [T[d.typ].name,sag(show(d)),dt(d.datum),d.datum && `${monat.format(new Date(d.datum))} ${d.datum.slice(0,4)}`,T[d.typ].prices && betragWort(totals(d,S.data.settings).total),d.nr,d.kunde.name,d.an && d.fuer,K.gehoertZu(S.data,d)?.name,K.hole(S.data,d.kid)?.name,d.kunde.zusatz,d.kunde.strasse,d.kunde.nr,d.kunde.ort,d.objekt,d.ref,...d.pos.map(p => p.text)].join(' ').toLowerCase();
+const word = d => [T[d.typ].name,sag(show(d)),dt(d.datum),d.datum && `${monat.format(new Date(d.datum))} ${d.datum.slice(0,4)}`,T[d.typ].prices && betragWort(totals(d,S.data.settings).total),d.nr,d.kunde.name,d.an && d.fuer,K.gehoertZu(S.data,d)?.name,K.hole(S.data,d.kid)?.name,d.kunde.zusatz,d.kunde.strasse,d.kunde.nr,d.kunde.ort,d.objekt,d.ref,...d.pos.map(p => zeilenText(p))].join(' ').toLowerCase();
 // Mehrere auswählen: solange es läuft, hakt ein Tipp auf die Zeile sie an, statt sie zu öffnen
 let wahl = null; // {art:Name der Ansicht, ids:Set}
 const zeile = (art,id,cls,attr) => wahl?.art === art ? `<div class="row ${cls} w" data-w="${esc(id)}" tabindex="0" role="checkbox" aria-checked="${wahl.ids.has(id)}">` : `<div class="row ${cls}" ${attr}="${esc(id)}" tabindex="0" role="button">`;
@@ -214,7 +215,7 @@ function kundeWeg(id){ const o = K.hole(S.data,id), x = customers().find(q => q.
   frage(`«${o.name}» löschen?`,[['Löschen',() => { const zurueck = K.loesche(S.data,o); store.changed(); go({name:'kunden'}); toast('Kunde gelöscht','Rückgängig',() => { zurueck(); store.changed(); draw(); }); },'del'],['Abbrechen']],[x.n ? `${x.n === 1 ? 'Das Dokument bleibt' : `Die ${x.n} Dokumente bleiben`} mit der Adresse erhalten.` : '',m ? `${m} verknüpfte Kunden bleiben, gehören aber zu niemandem mehr.` : ''].filter(Boolean).join(' ')); }
 
 function itemRows(){ const l = finde(S.data,view.q||''); return l.map(p => `${zeile('positionen',p.text,'i','data-item')}<div class="nr">${esc(p.nr)}</div><div><b>${esc(p.text.split('\n')[0])}</b><small>${esc(p.text.split('\n').slice(1).join(', '))}</small></div><div class="amt">${p.preis ? chf(num(p.preis)) : ''}</div><div class="act"><button class="btn sm del" data-forget="${esc(p.text)}">Löschen</button></div></div>`).join('') || `<div class="none">${view.q ? 'Nichts gefunden.' : 'Was du in einer Rechnung oder Offerte eingibst, merkt sich das Tool hier mit dem Preis. Beim nächsten Mal wählst du es nur noch aus.'}</div>`; }
-function drawPos(){ main.innerHTML = `<div class="head"><h2>Leistungen</h2><button class="btn nurgross" data-nav="import">Aus Excel oder Word übernehmen</button><button class="btn pri" data-item="">Neue Leistung</button></div><div class="tools"><input type="search" data-iq placeholder="Nummer oder Text" aria-label="Leistung suchen" value="${esc(view.q||'')}">${mehrereKnopf(articles())}</div>${wahl ? '' : vorschlag()}<div class="list" id="rows">${itemRows()}</div>${leiste()}`; zaehle(); }
+function drawPos(){ main.innerHTML = `<div class="head"><h2>Leistungen</h2><button class="btn nurgross" data-nav="import">Aus Excel oder Word übernehmen</button><button class="btn" data-aufraeumen>Leistungen aufräumen</button><button class="btn pri" data-item="">Neue Leistung</button></div><div class="tools"><input type="search" data-iq placeholder="Nummer oder Text" aria-label="Leistung suchen" value="${esc(view.q||'')}">${mehrereKnopf(articles())}</div>${wahl ? '' : vorschlag()}<div class="list" id="rows">${itemRows()}</div>${leiste()}`; zaehle(); }
 /* ---- Ähnliche Leistungen zum gleichen Preis zusammennehmen: beim Import und in der Liste ---- */
 // Beim Import zählen auch schon gespeicherte Leistungen mit, aber nur in Gruppen mit mindestens einer neuen
 const beimImport = () => view.name === 'import' && imp;
@@ -236,14 +237,36 @@ function zeigAehnliche(){
   zeige();
 }
 function editItem(text){ const p = articles().find(x => x.text === text) || {text:'',preis:''}, g = $('dialog');
-  g.innerHTML = `<h3>${text ? 'Leistung ändern' : 'Neue Leistung'}</h3><p class="err" role="alert"></p><div class="g"><label class="s6">Nummer, damit du sie schnell findest<input data-nr value="${esc(p.nr || '')}" ${text ? '' : 'placeholder="Automatisch"'} autocomplete="off"></label><label class="s6">Was machst oder lieferst du?<textarea rows="4">${esc(p.text)}</textarea></label><label class="s6">${preisName(S.data.settings.mwstAb && num(S.data.settings.mwstSatz))}<input data-preis inputmode="decimal" value="${esc(p.preis)}"></label></div><button class="btn pri" data-ok>Speichern</button>${text ? `<button class="btn del nurklein" data-forget="${esc(text)}">Löschen</button>` : ''}<button class="btn" data-close>Abbrechen</button>`;
+  g.innerHTML = `<h3>${text ? 'Leistung ändern' : 'Neue Leistung'}</h3><p class="err" role="alert"></p><div class="g"><label class="s6">Nummer, damit du sie schnell findest<input data-nr value="${esc(p.nr || '')}" ${text ? '' : 'placeholder="Automatisch"'} autocomplete="off"></label><label class="s6">Was machst oder lieferst du?<textarea rows="4">${esc(p.text)}</textarea><small>Nur schreiben, was bei jedem Auftrag gleich ist. Name, Adresse oder Angaben zu einer bestimmten Tür gehören in die Rechnung.</small></label><label class="s6">${preisName(S.data.settings.mwstAb && num(S.data.settings.mwstSatz))}<input data-preis inputmode="decimal" value="${esc(p.preis)}"></label></div><button class="btn pri" data-ok>Speichern</button>${text ? `<button class="btn del nurklein" data-forget="${esc(text)}">Löschen</button>` : ''}<button class="btn" data-close>Abbrechen</button>`;
   $('[data-ok]',g).onclick = () => { const n = {text:$('textarea',g).value, preis:$('[data-preis]',g).value}, nr = $('[data-nr]',g).value.trim() || p.nr || '', da = mitNummer(S.data,nr), f = !n.text.trim() ? 'Bitte eine Bezeichnung eingeben.' : da && da.text !== text ? `Nummer ${nr} gehört schon zu «${da.text.split('\n')[0]}».` : ''; $('.err',g).textContent = f; if (f) return;
     const neuer = n.text.trim() !== text; if (text && neuer) forget(S.data,text); remember(S.data,n,Date.now(),true); if (nr !== p.nr || neuer) setzeNummer(S.data,n.text,nr); store.changed(); g.close(); draw(); }; zeig(g); }
 function pickItems(){ const g = $('dialog'), d = doc(); let n = 0;
   g.innerHTML = '<h3>Meine Leistungen</h3><input type="search" placeholder="Nummer oder Text" aria-label="Leistung suchen"><div class="pick"></div><button class="btn pri" data-close>Fertig</button>';
   const fill = () => { const box = $('.pick',g); box.replaceChildren(...finde(S.data,$('input',g).value).map(p => { const b = document.createElement('button'); b.className = 'btn'; b.innerHTML = `<i class="nr">${esc(p.nr)}</i><b>${esc(p.text.split('\n')[0])}</b><span>${p.preis ? chf(num(p.preis)) : ''}</span><small>${esc(p.text.split('\n').slice(1).join(', '))}</small>`;
-    b.onclick = () => { d.pos = d.pos.filter(x => x.text.trim() || num(x.preis)); d.pos.push({text:p.text,menge:'1',preis:p.preis,nr:p.nr}); delete d.neu; view.edited = true; touch(d); $('.pick',g).previousElementSibling.previousElementSibling.textContent = `${++n} hinzugefügt`; }; return b; })); if (!box.children.length) box.innerHTML = '<p>Nichts gefunden.</p>'; };
+    b.onclick = () => { d.pos = d.pos.filter(x => x.text.trim() || (x.zusatz||'').trim() || num(x.preis)); d.pos.push({text:p.text,menge:'1',preis:p.preis,nr:p.nr}); delete d.neu; view.edited = true; touch(d); $('.pick',g).previousElementSibling.previousElementSibling.textContent = `${++n} hinzugefügt`; }; return b; })); if (!box.children.length) box.innerHTML = '<p>Nichts gefunden.</p>'; };
   $('input',g).oninput = fill; fill(); g.addEventListener('close',() => { if (n) { $('#pos').innerHTML = posHtml(d); preview(); } },{once:true}); zeig(g); }
+// Nur die Liste «Leistungen». Bestehende Rechnungen und angefangene Dokumente bleiben, wie sie sind.
+function zeigAufraeumen(){
+  const alle = aufraeumenListe(S.data), g = $('dialog');
+  if (!alle.length) return frage('Nichts aufzuräumen',[['Schliessen']],'In den Leistungen stehen keine Namen, Adressen oder anderen Angaben zu einem einzelnen Auftrag.');
+  g.innerHTML = `<h3>Leistungen aufräumen?</h3><p>Diese Leistungen enthalten Angaben zu einem Auftrag, zum Beispiel einen Namen oder eine Adresse. Danach bleibt nur, was bei jedem Auftrag gleich ist. Material, Mass und Anzahl Schlüssel bleiben. Deine Rechnungen und Offerten ändern sich nicht.</p><div class="varianten">${alle.map((q,n) => `<div><label><input type="checkbox" value="${n}" checked><span><b>${esc(q.p.text.split('\n')[0])}</b><small>${esc(q.p.text.split('\n').slice(1).join(', '))}</small><small>Weg fällt: ${esc(q.weg.join(', ') || q.p.text)}</small></span></label><label class="auf">So bleibt die Leistung<textarea data-auf="${n}" rows="${Math.max(2,q.text.split('\n').length)}">${esc(q.text)}</textarea></label></div>`).join('')}</div><p class="err" role="alert"></p><button class="btn pri" data-ja>Aufräumen</button><button class="btn" data-close>Abbrechen</button>`;
+  $('[data-ja]',g).onclick = () => {
+    const wahl = [...g.querySelectorAll('.varianten input:checked')].map(x => ({alt:alle[x.value].p, text:$(`[data-auf="${x.value}"]`,g).value.trim()}));
+    const f = !wahl.length ? 'Wähle mindestens eine Leistung aus.' : wahl.some(x => !x.text) ? 'Bitte eine Bezeichnung eingeben.' : '';
+    $('.err',g).textContent = f; if (f) return;
+    const vor = structuredClone(S.data.items); let n = 0, gleich = 0;
+    for (const {alt,text} of wahl) {
+      if (key(text) === key(alt.text) && text === alt.text.trim()) continue;
+      const da = articles().find(p => key(p.text) === key(text) && p.text !== alt.text);
+      if (da) { gleich++; continue; }
+      forget(S.data,alt.text); remember(S.data,{text,preis:alt.preis},Date.now(),true); if (alt.nr) setzeNummer(S.data,text,alt.nr); n++;
+    }
+    g.close(); store.changed(); draw();
+    toast(n ? `${n} ${mz(n,'Leistung')} aufgeräumt.` : 'Keine Leistung geändert.', ...(n ? ['Rückgängig',() => { zurueck(S.data,vor); store.changed(); draw(); }] : []));
+    if (gleich) toast(gleich === 1 ? 'Eine Leistung behält ihren Text, weil der bereinigte Name schon vergeben ist. Nimm sie zusammen, wenn es dieselbe Leistung ist.' : `${gleich} Leistungen behalten ihren Text, weil der bereinigte Name schon vergeben ist. Nimm sie zusammen, wenn es dieselbe Leistung ist.`);
+  };
+  zeig(g);
+}
 
 /* ---- Mehrere auf einmal ändern oder löschen: Dokumente, Kunden, Leistungen ---- */
 const mehrereKnopf = l => !wahl && l.length > 1 ? '<button class="btn mehrere" data-mehrere>Mehrere auswählen</button>' : '';
@@ -458,11 +481,13 @@ function sammleKunden(docs){ const tmp = {kunden:[...S.data.kunden]}, aus = new 
   return [...aus.values()].sort((a,b) => !!a.o.name - !!b.o.name || a.da - b.da || a.o.name.localeCompare(b.o.name,'de')); }
 // Ansprechperson und Bemerkung aus der Word-Datei bei früher übernommenen Dokumenten ergänzen, nur wo noch nichts steht
 function trageNach(l){ const st = merkeStand(() => S.data.docs,NACH.map(([f]) => f)); for (const d of l) { const x = S.data.docs.find(q => q.id === d.fehlt); if (!x) continue; for (const [f,von] of NACH) if (d[von] && !x[f]?.trim()) x[f] = d[von]; touch(x); } const ids = new Set(st.anders().map(d => d.id)); return () => st.zurueck(ids); }
+// Auftragsangaben nur dann ins eigene Feld, wenn die Trennung eindeutig ist. Sonst bleibt der ganze Text auf der Zeile.
+function teileAuftrag(d){ const namen = [d.kunde?.name, d.fuer, d.ref].filter(Boolean); for (const p of d.pos || []) { const t = teilen(p.text, namen); if (t.klar) { p.text = t.text; p.zusatz = t.zusatz; } } }
 async function runImport(files){
   const s = S.data.settings, own = [(s.strasse+' '+s.nr).trim(), s.firma, s.inhaber, s.mail]; impFehler = []; imp = {lauf:`0 von ${files.length}`}; view = {name:'import'}; draw(); const docs = [], fehler = [];
   for (let i = 0; i < files.length; i++) { const f = files[i]; if (i % 5 === 0) { $('#prog').textContent = `${i} von ${files.length}`; $('#progb').innerHTML = balken(i,files.length); await new Promise(r => setTimeout(r)); }
     if (/^~\$/.test(f.name)) continue;
-    try { const d = await readWord(f.h ? await f.h.getFile() : f, own); if (!d.pos.length && d.nr && d.stated > 0) { d.nurTotal = true; d.pos = [{text:`Gemäss ${T[d.typ].name} ${d.nr}`,menge:'1',preis:d.stated.toFixed(2)}]; d.summe = d.stated; } if (d.pos.length) docs.push(d); else fehler.push({name:f.name,grund:'keine Leistungen und kein Total gefunden'}); } catch (e) { fehler.push({name:f.name,grund:e.message}); } }
+    try { const d = await readWord(f.h ? await f.h.getFile() : f, own); if (!d.pos.length && d.nr && d.stated > 0) { d.nurTotal = true; d.pos = [{text:`Gemäss ${T[d.typ].name} ${d.nr}`,menge:'1',preis:d.stated.toFixed(2)}]; d.summe = d.stated; } teileAuftrag(d); if (d.pos.length) docs.push(d); else fehler.push({name:f.name,grund:'keine Leistungen und kein Total gefunden'}); } catch (e) { fehler.push({name:f.name,grund:e.message}); } }
   if (!docs.length) { imp = null; impFehler = fehler; draw(); return toast(fehler.length ? `In ${fehler.length} ${mz(fehler.length,'Datei')} wurde keine Rechnung erkannt.` : 'Keine Word-Dateien gefunden.'); }
   docs.sort((a,b) => (b.datum||'').localeCompare(a.datum||'')); pruefeImport(docs);
   if (docs.every(d => d.da) && docs.some(d => d.fehlt)) { imp = null; const l = docs.filter(d => d.fehlt); draw();
@@ -507,9 +532,9 @@ async function runTabelle(files){
   const art = a => teile.filter(t => t.art === a).flatMap(t => t.l), docs = art('rechnungen').filter(d => d.nr || d.datum || d.pos.length), liste = art('leistungen');
   const nichts = () => { imp = null; impFehler = fehler; draw(); toast('In der Datei stehen keine Kunden, Leistungen oder Rechnungen.'); }; if (!teile.some(t => t.l.length)) return nichts();
   imp = {tabelle:true, docs, liste, fehler, items:[], getrennt:new Set(), fremd:[...new Set(teile.flatMap(t => t.fremd))]};
-  for (const d of docs) { d.rohTotal = d.stated; d.pos = d.pos.map(({einheit,...p}) => ({...p, menge:[p.menge,einheitName(einheit)].filter(Boolean).join(' '), roh:p.preis})); rechneDoc(d); d.stand = !!d.status || d.typ !== 'rechnung'; d.status ||= d.typ === 'rechnung' ? '' : 'Offen'; d.frei = !d.nr || !d.datum; }
+  for (const d of docs) { d.rohTotal = d.stated; d.pos = d.pos.map(({einheit,...p}) => ({...p, menge:[p.menge,einheitName(einheit)].filter(Boolean).join(' '), roh:p.preis})); teileAuftrag(d); rechneDoc(d); d.stand = !!d.status || d.typ !== 'rechnung'; d.status ||= d.typ === 'rechnung' ? '' : 'Offen'; d.frei = !d.nr || !d.datum; }
   docs.sort((a,b) => (b.datum||'').localeCompare(a.datum||'') || (b.nr||'').localeCompare(a.nr||'','de',{numeric:true})); imp.kunden = kundenAusTabelle(art('kunden'),docs); pruefeImport(docs); for (const d of docs) d.an = d.gut;
-  for (const i of liste) { i.roh = i.preis; rechneItem(i); } pruefeItems(true); ausRechnungen();
+  for (const i of liste) { i.text = katalogText(i.text) || i.text; i.roh = i.preis; rechneItem(i); } pruefeItems(true); ausRechnungen();
   imp.tabs = [docs.length && 'docs',imp.kunden.length && 'kunden',imp.items.length && 'pos'].filter(Boolean); if (!imp.tabs.length) return nichts(); imp.tab = imp.tabs[0]; draw(); scrollTo(0,0);
 }
 // Bei jeder Rechnung muss gewählt sein, ob sie bezahlt ist
@@ -523,9 +548,9 @@ function saveImport(){
   for (const k of imp.kunden) if (k.v && !k.o.zu && (k.neu || kunden.includes(k)) && K.darf(S.data,k.o.id,k.v.id)) K.setze(k.o,{zu:k.v.id});
   // Korrigierte Angaben gelten auch auf den übernommenen Dokumenten, sonst behält jedes seine eigene Adresse
   for (const d of docs) if (!d.k.da) for (const f of K.FELDER) if (d.k.o[f] !== d.k.vor[f]) d.kunde[f] = d.k.o[f];
-  const ids = new Set(); for (const d of docs) { const id = uid(); ids.add(id); S.data.docs.push({id, typ:d.typ, nr:d.nr, status:d.status, satz:satzAm(d.leistung || d.datum,num(s.mwstSatz)), datum:d.datum || today(), leistung:d.leistung || d.datum || '', leistungBis:'', faellig:d.faellig ? d.faellig : dueDays(d.typ,s) ? addDays(d.datum || today(),dueDays(d.typ,s)) : '', ref:d.ref, objekt:d.objekt, kunde:d.kunde, ...(d.k.o.name && {kid:d.k.o.id}), ...(d.bezahltAm && d.status === 'Bezahlt' && {bezahltAm:d.bezahltAm}), pos:d.pos.map(({text,menge,preis}) => ({text,menge,preis})), rabatt:'', bemerkung:d.vermerk, schluss:closing(d.typ,s), bezug:'', quelle:d.name, updated:now}); }
+  const ids = new Set(); for (const d of docs) { const id = uid(); ids.add(id); S.data.docs.push({id, typ:d.typ, nr:d.nr, status:d.status, satz:satzAm(d.leistung || d.datum,num(s.mwstSatz)), datum:d.datum || today(), leistung:d.leistung || d.datum || '', leistungBis:'', faellig:d.faellig ? d.faellig : dueDays(d.typ,s) ? addDays(d.datum || today(),dueDays(d.typ,s)) : '', ref:d.ref, objekt:d.objekt, kunde:d.kunde, ...(d.k.o.name && {kid:d.k.o.id}), ...(d.bezahltAm && d.status === 'Bezahlt' && {bezahltAm:d.bezahltAm}), pos:d.pos.map(({text,menge,preis,zusatz}) => ({text,menge,preis,...(zusatz ? {zusatz} : {})})), rabatt:'', bemerkung:d.vermerk, schluss:closing(d.typ,s), bezug:'', quelle:d.name, updated:now}); }
   // Nur die bestätigten Positionen speichern; abgewählte und geänderte Fassungen nicht wieder automatisch aufnehmen
-  for (const d of docs) for (const p of d.pos) if (!articles().some(x => key(x.text) === key(p.text))) forget(S.data,p.text.trim());
+  for (const d of docs) for (const p of d.pos) { const t = katalogText(p.text) || p.text; if (!articles().some(x => key(x.text) === key(t) || key(x.text) === key(p.text))) forget(S.data,t.trim()); }
   for (const t of imp.getrennt) for (const p of articles()) if (key(p.text) === t) allein(S.data,p.text);
   for (const p of items) { const alt = (p.ersetzt || []).map(t => articles().find(x => x.text === t)).filter(Boolean); if (alt.length) nimmZusammen(S.data,alt,p.text.trim()); remember(S.data,p,Date.now()+1,true); if (p.nrFrei && !mitNummer(S.data,p.nr)) setzeNummer(S.data,p.text,p.nr); if (p.allein) allein(S.data,p.text); }
   const nachZurueck = trageNach(nach), ergaenzt = imp.kunden.filter(k => k.neu).length; imp = null; store.changed(); go({name:docs.length || nach.length ? 'docs' : kunden.length || ergaenzt ? 'kunden' : 'positionen'});
@@ -545,9 +570,9 @@ const einheitName = e => /^(std|h|stunden?|hrs?|hours?)\.?$/i.test(e) ? 'Std.' :
 const mengeText = m => { const [z,e] = teileMenge(m); return [z,sag(e)].filter(Boolean).join(' '); };
 const posKurz = (p,pr) => pr ? `${esc(mengeText(p.menge) || '0')} × ${chf(num(p.preis))}` : `Menge ${esc(mengeText(p.menge))}`;
 // Nummer zur Position: über den Text gefunden, sonst die beim Einsetzen gemerkte
-const posNr = p => (p.text.trim() && articles().find(x => x.text === p.text.trim()) || p).nr || '';
-function posHtml(d){ const pr = T[d.typ].prices, a = articles(), ziffern = a.every(x => /^\d+$/.test(x.nr)); return d.pos.map((p,i) => `<details class="p" ${!handy.matches || !p.text.trim() || view.po === i ? 'open' : ''}><summary><span><b>${esc(p.text.split('\n')[0]) || 'Neue Zeile'}</b><small>${posKurz(p,pr)}</small></span>${pr ? `<b class="zb">${chf(lineTotal(p))}</b>` : ''}</summary>
-  <div class="pe ${pr ? '' : 'op'}"><label class="bez">${FRAGE[d.typ] || 'Was hast du gemacht oder geliefert?'}<textarea data-p="${i}.text" rows="${Math.max(2,p.text.split('\n').length)}" data-sug="art" placeholder="Text eingeben oder suchen">${esc(p.text)}</textarea></label><label>Menge<input data-p="${i}.menge" inputmode="decimal" value="${esc(teileMenge(p.menge)[0])}"></label><label>Einheit<select data-p="${i}.einheit">${einheiten(teileMenge(p.menge)[1])}</select></label>${pr ? `<label>${preisName(rate(d,S.data.settings))}<input data-p="${i}.preis" inputmode="decimal" value="${esc(p.preis)}"></label><label>Betrag<output>${chf(lineTotal(p))}</output></label>` : ''}${a.length ? `<label class="pnr"><span>Nummer aus «Leistungen» (freiwillig)</span><input data-pn="${i}" data-sug="nr" ${ziffern ? 'inputmode="numeric"' : ''} autocomplete="off" enterkeyhint="done" value="${esc(posNr(p))}"></label>` : ''}
+const posNr = p => { const t = (p.text||'').trim(); if (!t) return p.nr || ''; const a = articles(), k = katalogText(t,namenVon(S.data)); return (a.find(x => x.text === t) || a.find(x => x.text === k) || p).nr || ''; };
+function posHtml(d){ const pr = T[d.typ].prices, a = articles(), ziffern = a.every(x => /^\d+$/.test(x.nr)), namen = namenVon(S.data); return d.pos.map((p,i) => `<details class="p" ${!handy.matches || !p.text.trim() || view.po === i ? 'open' : ''}><summary><span><b>${esc(p.text.split('\n')[0]) || 'Neue Zeile'}</b><small>${posKurz(p,pr)}</small></span>${pr ? `<b class="zb">${chf(lineTotal(p))}</b>` : ''}</summary>
+  <div class="pe ${pr ? '' : 'op'}"><label class="bez">${FRAGE[d.typ] || 'Was hast du gemacht oder geliefert?'}<textarea data-p="${i}.text" rows="${Math.max(2,p.text.split('\n').length)}" data-sug="art" placeholder="Text eingeben oder suchen">${esc(p.text)}</textarea></label>${hatAuftrag(p.text,namen) ? '<p class="hin">Name, Adresse oder Angaben zu diesem Auftrag gehören ins Feld darunter, nicht in die Leistung.</p>' : ''}<label class="zus">Angaben zu dieser Zeile (freiwillig)<textarea data-p="${i}.zusatz" rows="${Math.max(2,(p.zusatz||'').split('\n').length)}" placeholder="zum Beispiel Familienname, für wen, was graviert wird">${esc(p.zusatz||'')}</textarea></label><label>Menge<input data-p="${i}.menge" inputmode="decimal" value="${esc(teileMenge(p.menge)[0])}"></label><label>Einheit<select data-p="${i}.einheit">${einheiten(teileMenge(p.menge)[1])}</select></label>${pr ? `<label>${preisName(rate(d,S.data.settings))}<input data-p="${i}.preis" inputmode="decimal" value="${esc(p.preis)}"></label><label>Betrag<output>${chf(lineTotal(p))}</output></label>` : ''}${a.length ? `<label class="pnr"><span>Nummer aus «Leistungen» (freiwillig)</span><input data-pn="${i}" data-sug="nr" ${ziffern ? 'inputmode="numeric"' : ''} autocomplete="off" enterkeyhint="done" value="${esc(posNr(p))}"></label>` : ''}
   <div class="o"><button class="btn sm" data-up="${i}" ${i ? '' : 'disabled'}>Nach oben</button><button class="btn sm" data-dup="${i}">Zeile kopieren</button><button class="btn sm del" data-rm="${i}">Zeile löschen</button></div></div></details>`).join(''); }
 const statusText = (typ,x) => x !== 'Offen' ? sag(x) : {rechnung:'Offen (nicht bezahlt)', offerte:'Offen (noch keine Antwort)', mahnung:'Offen (nicht bezahlt)'}[typ] || 'Offen (noch nicht erledigt)';
 // Was als Nächstes kommt: aus der Offerte wird eine Rechnung, zur Erinnerung gehört die Zahlung
@@ -846,6 +871,7 @@ function saveFirma(){
 const FRAGEN = () => [
   ['Wie drucke ich Bons im Laden?','Schalte unter «Einstellungen» die Kasse ein. Öffne dann «Kasse» und lege mit «Neue Taste» an, was du im Laden verkaufst. Tippe auf die Tasten und dann auf «Kassieren». Danach kannst du den Bon drucken. Das geht mit jedem Drucker, den dein Gerät zum Drucken anbietet. Die Breite des Papiers wählst du unter «Einstellungen» bei «Kasse».'],
   ['Wie hole ich meine Kunden und Preise aus Excel?','Öffne «Kunden», am Handy «Mehr», und wähle «Aus Excel oder Word übernehmen». Dort findest du Beispieldateien, die zeigen, wie die Liste aussehen muss. Speichert dein altes Programm nur CSV, geht das auch. Du prüfst alles, bevor etwas gespeichert wird.'],
+  ['Was gehört in eine Leistung, und was in die Rechnung?','In «Leistungen» steht nur, was bei jedem Auftrag gleich ist, zum Beispiel Material, Mass oder Anzahl Schlüssel. Name, Adresse, für wen etwas ist oder was graviert wird, schreibst du in der Rechnung ins Feld «Angaben zu dieser Zeile». Stehen solche Angaben noch in der Liste, tippe unter «Leistungen» auf «Leistungen aufräumen». Du siehst zuerst den Vorschlag. Rechnungen bleiben unverändert.'],
   ['Wo ist mein PDF?',S.mode === 'linked' ? `Im Ordner «${esc(S.dir.name)}»${S.dir.cloud ? ` in ${S.dir.cloud}` : ''}. Du kannst jede Rechnung auch hier öffnen und mit «PDF speichern» nochmals erstellen.` : 'Im Ordner «Downloads» auf deinem Gerät. Am iPhone findest du ihn in der App «Dateien», am Android-Handy in «Dateien» oder «Eigene Dateien». Du kannst das PDF jederzeit nochmals speichern.'],
   ['Die Rechnung ist falsch. Was nun?','Noch nicht verschickt? Dann öffne sie und ändere sie. Schon verschickt? Öffne sie, wähle «Mehr», dann «Kopieren», und korrigiere die Kopie. Die falsche machst du danach unter «Mehr» mit «Ungültig machen oder löschen» ungültig.'],
   ['Der Kunde hat bezahlt. Was muss ich tun?','Tippe unter «Dokumente» bei der Rechnung auf «Zahlung erhalten». Mit «Datum ändern» trägst du den richtigen Tag ein.'],
@@ -954,7 +980,7 @@ document.addEventListener('click', e => {
   else if (x.w) hake(b); else if ('mehrere' in x) auswahl({art:view.name, ids:new Set()}); else if (x.wahl) ({alle:hakeAlle, aendern:mehrereAendern, loeschen:mehrereLoeschen, ende:() => auswahl(null)})[x.wahl]();
   else if ('demo' in x) { store.resetDemo(); go({name:'docs'}); toast('Demo ist wieder im Ausgangszustand'); }
   else if (x.app === 'spaeter') { app.spaeter(); appNeu(); toast('In Ordnung. Du findest es jederzeit unter «Einstellungen».'); }
-  else if ('aehnlich' in x) zeigAehnliche(); else if ('bewohner' in x) zeigBewohner();
+  else if ('aehnlich' in x) zeigAehnliche(); else if ('aufraeumen' in x) zeigAufraeumen(); else if ('bewohner' in x) zeigBewohner();
   else if (x.app) app.weg() === 'knopf' ? app.installieren().catch(() => {}).finally(appNeu) : appWeg();
   else if (x.paid) { if (d) keep(d); setStatus(find(x.paid)); }
   else if (x.clone) erst(() => klonen(find(x.clone)));
@@ -1034,7 +1060,7 @@ document.addEventListener('input', e => {
     if (x.f === 'mwstSatz' && num(val) !== num(s.mwstSatz) && s.mwstVorher === undefined && S.data.docs.some(d => T[d.typ].prices && d.status !== 'Entwurf' && d.satz == null)) s.mwstVorher = pruefe('mwstSatz',s.mwstSatz) ? 8.1 : num(s.mwstSatz);
     s[x.f] = val; if (['farbe','firma'].includes(x.f)) brand(); einstGeaendert(); if (x.f === 'kasse') { const y = scrollY; draw(); scrollTo(0,y); field('kasse').focus({preventScroll:true}); } return; }
   const d = doc(); if (!d) return; delete d.neu; view.edited = true;
-  if (x.p) { const [i,k] = x.p.split('.'); if (k === 'text' && !d.pos[i].nr) d.pos[i].nr = el.vonNr || ''; if (k === 'menge' || k === 'einheit') { const [z,e] = teileMenge(field(i+'.menge').value), w = field(i+'.einheit'); if (k === 'menge' && e) w.innerHTML = einheiten(einheitName(e)); d.pos[i].menge = [z,w.value].filter(Boolean).join(' '); } else d.pos[i][k] = val; const P = el.closest('.p'), q = d.pos[i], pr = T[d.typ].prices; if (pr) { $('output',P).textContent = chf(lineTotal(q)); $('.zb',P).textContent = chf(lineTotal(q)); } $('summary b',P).textContent = q.text.split('\n')[0] || 'Neue Zeile'; $('summary small',P).innerHTML = posKurz(q,pr); if (k === 'text') el.rows = Math.max(2,val.split('\n').length); }
+  if (x.p) { const [i,k] = x.p.split('.'); if (k === 'text' && !d.pos[i].nr) d.pos[i].nr = el.vonNr || ''; if (k === 'menge' || k === 'einheit') { const [z,e] = teileMenge(field(i+'.menge').value), w = field(i+'.einheit'); if (k === 'menge' && e) w.innerHTML = einheiten(einheitName(e)); d.pos[i].menge = [z,w.value].filter(Boolean).join(' '); } else d.pos[i][k] = val; const P = el.closest('.p'), q = d.pos[i], pr = T[d.typ].prices; if (pr) { $('output',P).textContent = chf(lineTotal(q)); $('.zb',P).textContent = chf(lineTotal(q)); } $('summary b',P).textContent = q.text.split('\n')[0] || 'Neue Zeile'; $('summary small',P).innerHTML = posKurz(q,pr); if (k === 'text' || k === 'zusatz') el.rows = Math.max(2,val.split('\n').length); if (k === 'text') { const hin = P.querySelector('.hin'), zeigen = hatAuftrag(q.text,namenVon(S.data)); if (zeigen && !hin) el.closest('label').insertAdjacentHTML('afterend','<p class="hin">Name, Adresse oder Angaben zu diesem Auftrag gehören ins Feld darunter, nicht in die Leistung.</p>'); else if (!zeigen && hin) hin.remove(); } }
   else if (x.f === 'zid') {
     if (val !== '+') merkeZu(d,val);
     else { el.value = d.zid || ''; return editKunde('',neu => { merkeZu(d,neu.id); view.edited = true; touch(d); const y = scrollY; drawEdit(); $('[data-sec=kunde]').open = true; scrollTo(0,y); }); } }
