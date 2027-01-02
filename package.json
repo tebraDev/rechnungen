@@ -1,8 +1,9 @@
 {
   "name": "rechnungstool",
-  "version": "4.37.0",
+  "version": "4.38.0",
   "private": true,
   "license": "AGPL-3.0-only",
+  "funding": "https://buymeacoffee.com/DEIN-NAME",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",

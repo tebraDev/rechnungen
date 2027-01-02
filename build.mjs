@@ -6,7 +6,7 @@ const [, , datei = 'zugaenge.json', ziel = ''] = process.argv, zugaenge = JSON.p
 // Lizenztexte der eingebauten Bausteine müssen in der fertigen Datei stehen
 const lizenzen = '<!--\n'+[['Rechnungstool','LICENSE-HINWEIS.txt'],['swissqrbill','node_modules/swissqrbill/LICENSE'],['svg-engine','node_modules/svg-engine/LICENSE'],['Inter, Beleg','src/schrift/OFL.txt'],['Dokument Sans','src/schrift/OFL-DokumentSans.txt']].map(([n,f]) => n+'\n\n'+fs.readFileSync(f,'utf8').trim().replace(/--+/g,'')).join('\n\n')+'\n-->\n';
 for (const demo of ziel ? [false] : [false,true]) {
-  const r = await build({entryPoints:['src/app.js'],bundle:true,plugins:[plugin],minify:true,write:false,format:'iife',target:'es2022',charset:'utf8',loader:{'.ttf':'binary'},define:{DEMO:String(demo),ZUGAENGE:JSON.stringify(zugaenge)}});
+  const r = await build({entryPoints:['src/app.js'],bundle:true,plugins:[plugin],minify:true,write:false,format:'iife',target:'es2022',charset:'utf8',loader:{'.ttf':'binary'},define:{DEMO:String(demo),SPENDEN:JSON.stringify(JSON.parse(fs.readFileSync('package.json','utf8')).funding),ZUGAENGE:JSON.stringify(zugaenge)}});
   const js = r.outputFiles[0].text.replace(/<\/script/g,'<\\/script'), name = demo ? 'rechnungstool-demo.html' : 'rechnungstool.html';
   // Version, Zeit und Kennung (Fingerabdruck des Inhalts) stehen im Tool unter «Daten» und «Einstellungen»
   const {version} = JSON.parse(fs.readFileSync('package.json','utf8')), kennung = createHash('sha256').update(js+css+vorlage).digest('hex').slice(0,7);

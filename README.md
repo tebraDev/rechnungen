@@ -126,6 +126,10 @@ Die Tests brauchen Playwright mit Chromium sowie Python mit `python-docx`.
 
 Nach jeder Änderung an `main` baut `.github/workflows/webseite.yml` das Tool und veröffentlicht es mit GitHub Pages: `dist/rechnungstool.html` als `index.html`, die Demo als `demo.html`, dazu alles aus `webseite/` (Vorstellung, Hilfe, Datenschutz, Nutzungsbedingungen, Dateien für die App). Ein Secret braucht es nicht, nur einmalig unter «Settings», «Pages» als Quelle «GitHub Actions». In Forks läuft der Ablauf nicht.
 
+## Unterstützen
+
+Das Tool ist gratis, auch für Firmen. Wer will, unterstützt es freiwillig, einmal oder monatlich: [Buy Me a Coffee](https://buymeacoffee.com/DEIN-NAME). Die Adresse steht als `funding` in `package.json`, hier und in `.github/FUNDING.yml`. Wer das Tool selbst betreibt, trägt dort die eigene ein.
+
 ## Mitmachen und Sicherheit
 
 Fehler und Ideen gehören in die Issues, Hinweise für Änderungen stehen in `CONTRIBUTING.md`. Nie echte Rechnungen, Kunden, Kontoauszüge oder Screenshots davon hochladen. Sicherheitslücken bitte vertraulich melden, siehe `SECURITY.md`.
