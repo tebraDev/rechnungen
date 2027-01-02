@@ -3,7 +3,7 @@ import {worte, sprache, endung} from './dokumentsprache.js';
 import * as K from './kunden.js';
 import * as fassung from './fassung.js';
 import * as app from './installieren.js';
-import {nachNummer, DEFAULTS, check, T, STATUS, chf, dt, num, today, addDays, totals, lineTotal, usedPos, nextNumber, overdue, uid, ibanOk, qrIban, pruefe, satzVon, satzAm, rate, remember, forget, key, allein, zusammen as nimmZusammen, zurueck, itemList, finde, mitNummer, setzeNummer, r2, angepasst, teileMenge, parse, neuerPreis, setzePreise} from './core.js';
+import {nachNummer, DEFAULTS, check, T, STATUS, chf, dt, num, today, addDays, totals, lineTotal, usedPos, nextNumber, overdue, uid, ibanOk, qrIban, pruefe, satzVon, satzAm, rate, festeMwst, remember, forget, key, allein, zusammen as nimmZusammen, zurueck, itemList, finde, mitNummer, setzeNummer, r2, angepasst, teileMenge, parse, neuerPreis, setzePreise} from './core.js';
 import {gruppen} from './aehnlich.js';
 import {hatAuftrag, namenVon, teilen, katalogText, aufraeumenListe, zeilenText} from './einzelheiten.js';
 import * as store from './store.js';
@@ -28,8 +28,8 @@ const handy = matchMedia('(max-width:900px)');
 const ANSICHT = DEMO ? 'rechnungstool-demo-ansicht' : 'rechnungstool-ansicht';
 let view = {name:DEMO && {'#zahlungen':'zahlungen','#kasse':'kasse'}[location.hash] || 'docs'}, filter = {q:'', typ:'', st:'', an:''};
 const doc = () => S.data.docs.find(d => d.id === view.id);
-// Beim Speichern bleibt der MWST-Satz fest, damit eine spätere Änderung alte Rechnungen nicht umrechnet
-const fest = d => { if (T[d.typ].prices) d.satz = satzVon(d,S.data.settings); };
+// Beim Speichern bleibt die MWST fest, damit eine spätere Änderung alte Rechnungen nicht umrechnet. Ohne Steuer gilt der Satz 0.
+const fest = d => { if (T[d.typ].prices) d.satz = rate(d,S.data.settings); };
 // Geht die Uhr dieses Geräts nach, gilt die Änderung trotzdem als neuer
 const touch = d => { d.updated = Math.max(Date.now(),(d.updated || 0)+1); const hier = view.name === 'edit' && view.id === d.id; if (hier && (view.edited || view.frisch)) return vormerken(); if (hier) halte(); store.changed(); };
 const show = d => overdue(d) ? 'Überfällig' : d.status === 'Entwurf' ? 'Angefangen' : d.status;
@@ -51,7 +51,7 @@ function keep(d){ let c = false; const hier = d && view.name === 'edit' && d ===
   if (c) store.changed(); if (hier) halte(); return c; }
 // Gibt false zurück, wenn eine Angabe nicht stimmt
 function speichere(still){
-  if (view.name === 'set') { const x = $('[aria-invalid=true]',main); if (x) { aufklappen(x); x.focus(); toast('Bitte zuerst die markierte Angabe korrigieren.'); return false; } festhalten(S.data.settings); brand(); store.changed(); halte(); status(); if (!still) toast('Einstellungen gespeichert'); return true; }
+  if (view.name === 'set') { const x = $('[aria-invalid=true]',main); if (x) { aufklappen(x); x.focus(); toast('Bitte zuerst die markierte Angabe korrigieren.'); return false; } if (S.halt?.basis) festeMwst(S.data,S.halt.basis); festhalten(S.data.settings); brand(); store.changed(); halte(); status(); if (!still) toast('Einstellungen gespeichert'); return true; }
   const d = doc(); keep(d); status(); if (still) return true; if (d.pdf && S.mode === 'linked' && d.status !== 'Entwurf') savePdf(d,true); toast(`${T[d.typ].name} ${d.nr} gespeichert`); return true; }
 // Alles seit dem letzten Speichern verwerfen
 function verwirf(){ const o = offenesDing(), b = S.halt?.basis; if (view.frisch) S.data.docs = S.data.docs.filter(x => x !== o); else if (o && b) { for (const k of Object.keys(o)) delete o[k]; Object.assign(o,b); }
@@ -94,7 +94,9 @@ function create(typ,from,kunde){
   const s = S.data.settings, t = today(), days = dueDays(typ,s), l = from ? sprache(from) : spracheFuer(kunde?.id);
   const d = {id:uid(), typ, nr:nextNumber(S.data.docs,typ,t), status:'Entwurf', datum:t, leistung:['offerte','auftrag'].includes(typ) ? '' : t, leistungBis:'', faellig:days ? addDays(t,days) : '', ref:'', objekt:'',
     kunde:{name:'',zusatz:'',strasse:'',nr:'',postfach:'',plz:'',ort:'',land:'CH'}, pos:[{text:'',menge:'1',preis:''}], rabatt:'', bemerkung:bemerkung(typ,s,l), schluss:closing(typ,s,l), bezug:'', updated:Date.now(), ...(l === 'en' && {sprache:'en'})};
-  if (from) { const c = structuredClone(from); Object.assign(d,{kunde:c.kunde, pos:c.pos, rabatt:c.rabatt, ref:c.ref, objekt:c.objekt, ohneMwst:c.ohneMwst, kid:c.kid}, c.an && {an:c.an, fuer:c.fuer, fid:c.fid, seite:c.seite});
+  if (from) { const c = structuredClone(from); Object.assign(d,{kunde:c.kunde, pos:c.pos, rabatt:c.rabatt, ref:c.ref, objekt:c.objekt, kid:c.kid}, c.an && {an:c.an, fuer:c.fuer, fid:c.fid, seite:c.seite});
+    // Kopie: MWST nach den heutigen Einstellungen. Ein anderes Dokument daraus behält «ohne MWST», eine Erinnerung auch den Satz.
+    if (from.typ === typ) { delete d.satz; delete d.ohneMwst; } else d.ohneMwst = c.ohneMwst;
     if (from.typ !== typ) { d.bezug = from.nr; if (typ !== 'rechnung' || from.typ !== 'offerte') { d.leistung = c.leistung || d.leistung; d.leistungBis = c.leistungBis; } } }
   else { d.neu = true; if (kunde) { d.kunde = structuredClone(kunde.kunde); d.ref = kunde.ref; d.kid = kunde.id; merkeZu(d,kunde.zu); if (kunde.an) { d.an = kunde.an; d.fuer = ''; } } }
   if (typ === 'mahnung' && from) d.satz = satzVon(from,s);

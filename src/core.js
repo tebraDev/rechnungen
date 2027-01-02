@@ -50,6 +50,13 @@ export const satzVon = (d,s) => num(d.satz != null && (d.status !== 'Entwurf' ||
 export const satzAm = (datum,satz) => satz !== 8.1 || !datum || datum >= '2024-01-01' ? satz : datum >= '2018-01-01' ? 7.7 : 8;
 // MWST gilt nur für Leistungen ab Beginn der Steuerpflicht
 export const rate = (d,s) => d.ohneMwst || !s.mwstAb ? 0 : ((d.leistung || d.datum) >= s.mwstAb ? satzVon(d,s) : 0);
+// Gespeicherte Dokumente ohne MWST behalten das, auch wenn die Firma später steuerpflichtig wird. Entwürfe rechnen mit den heutigen Einstellungen.
+export function festeMwst(data,s = data.settings){
+  let c = false; for (const d of data.docs) {
+    if (!T[d.typ]?.prices || d.status === 'Entwurf' || d.ohneMwst || rate(d,s) || d.satz === 0) continue;
+    d.satz = 0; d.updated = Math.max(Date.now(),(d.updated || 0)+1); c = true;
+  } return c;
+}
 export function totals(d,s){
   const sub = r2(usedPos(d).reduce((a,p) => a + lineTotal(p), 0));
   const rab = r2(sub * Math.min(100,Math.max(0,num(d.rabatt))) / 100), total = r2(sub - rab), satz = rate(d,s);
@@ -206,4 +213,4 @@ const titel = t => key((t || '').trim().split('\n')[0]);
 export function angepasst(data,p){ const da = data.items[key(p.text || '')]; if (!p.nr || da && !da.weg) return false; const von = mitNummer(data,p.nr); return !von || titel(von.text) === titel(p.text); }
 // Was schon in der Liste steht, ändert nur ein angefangenes Dokument. Sonst käme der alte Preis zurück, sobald eine alte Rechnung bezahlt wird.
 // offen: dieses Dokument wird gerade bearbeitet, halb getippte Texte gehören nicht in die Liste
-export function harvest(data,offen){ let c = false; const da = new Set(Object.keys(data.items)), namen = namenVon(data); for (const d of data.docs) if (T[d.typ]?.prices && !d.neu && d.id !== offen) for (const p of d.pos) if (!hatAuftrag(p.text,namen) && !angepasst(data,p) && (d.status === 'Entwurf' || !da.has(key(p.text || '')))) c = remember(data,p,d.updated,false,true) || c; return nummern(data) || c; }
+export function harvest(data,offen){ let c = false; const da = new Set(Object.keys(data.items)), namen = namenVon(data); for (const d of data.docs) if (T[d.typ]?.prices && !d.neu && d.id !== offen) for (const p of d.pos) if (!hatAuftrag(p.text,namen) && !angepasst(data,p) && (d.status === 'Entwurf' || !da.has(key(p.text || '')))) c = remember(data,p,d.updated,false,true) || c; const f = festeMwst(data); return nummern(data) || f || c; }
